@@ -115,6 +115,10 @@ class NewsAggregator:
             headers = {"User-Agent": "Mozilla/5.0"}
             resp = requests.get("https://36kr.com/", headers=headers, timeout=10)
             
+            # 强制使用UTF-8编码
+            if resp.encoding == 'ISO-8859-1':
+                resp.encoding = 'utf-8'
+            
             # 提取热门文章
             patterns = [r'<a[^>]*href="/p/(\d+)"[^>]*>([^<]+)</a>']
             for pattern in patterns:
@@ -139,6 +143,10 @@ class NewsAggregator:
         try:
             headers = {"User-Agent": "Mozilla/5.0"}
             resp = requests.get("https://www.ithome.com/", headers=headers, timeout=10)
+            
+            # 强制使用UTF-8编码
+            if resp.encoding == 'ISO-8859-1':
+                resp.encoding = 'utf-8'
             
             # 提取热门文章
             patterns = [r'<a[^>]*href="(https://www\.ithome\.com/[^"]+)"[^>]*>([^<]+)</a>']
