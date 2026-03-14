@@ -1,0 +1,7 @@
+# 全网热点资讯聚合器依赖
+requests>=2.28.0
+python-dotenv>=0.19.0
+sentence-transformers>=2.2.0
+torch>=2.0.0
+scikit-learn>=1.0.0
+numpy>=1.21.0
