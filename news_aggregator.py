@@ -31,6 +31,37 @@ class NewsItem:
     url: str
     heat: int = 0
     category: str = ""
+    original_title: str = ""  # 英文原文
+
+# 翻译缓存
+TRANSLATION_CACHE = {}
+
+def translate_to_chinese(text: str) -> str:
+    """翻译英文到中文"""
+    if not text:
+        return text
+    
+    # 检查缓存
+    if text in TRANSLATION_CACHE:
+        return TRANSLATION_CACHE[text]
+    
+    try:
+        # 使用免费MyMemory API
+        url = "https://api.mymemory.translated.net/get"
+        params = {"q": text, "langpair": "en|zh-CN"}
+        resp = requests.get(url, params=params, timeout=5)
+        
+        if resp.status_code == 200:
+            data = resp.json()
+            if data.get("responseStatus") == 200:
+                result = data.get("responseData", {}).get("translatedText", text)
+                # 缓存结果
+                TRANSLATION_CACHE[text] = result
+                return result
+    except Exception as e:
+        logger.warning(f"翻译失败: {e}")
+    
+    return text  # 失败返回原文
 
 # ============== 资讯聚合器 ==============
 class NewsAggregator:
@@ -52,16 +83,20 @@ class NewsAggregator:
                     link_elem = item.find("link")
                     
                     if title_elem is not None and title_elem.text:
-                        title = title_elem.text.strip()
+                        original_title = title_elem.text.strip()
                         link = link_elem.text if link_elem is not None and link_elem.text else url
                         
-                        if 15 < len(title) < 150:
+                        if 15 < len(original_title) < 150:
+                            # 翻译成中文
+                            translated_title = translate_to_chinese(original_title)
+                            
                             items.append(NewsItem(
-                                title=title,
+                                title=translated_title if translated_title != original_title else original_title,
                                 source=source,
                                 url=link,
                                 heat=8000,
-                                category=category
+                                category=category,
+                                original_title=original_title
                             ))
             except Exception as e:
                 logger.error(f"RSS解析失败: {e}")
@@ -245,7 +280,10 @@ class NewsAggregator:
             heat_emoji = "🔴" * (3 if item.heat > 100000 else 2 if item.heat > 10000 else 1)
             cat_emoji = "💰" if item.category == "Crypto" else "🤖"
             
-            md += f"**{i}. {item.title[:55]}**\n"
+            # 显示标题
+            display_title = item.title[:55]
+            
+            md += f"**{i}. {display_title}**\n"
             md += f"   {item.source} {heat_emoji}\n"
             md += f"   {cat_emoji} #{item.category}\n"
             md += f"   [原文]({item.url})\n\n"
